@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bin binary
+*.woff2 binary
+*.webp binary
+*.jpg binary
+*.png binary
+Orbita.html binary linguist-generated=true
+data/*.json -diff linguist-generated=true
+vendor/*.js -diff linguist-vendored=true

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060713">
+<title>ORBITA • Penjelajah Tata Surya</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main id="viewer">
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="scene" aria-label="Model tiga dimensi. Seret untuk memutar, gulir untuk memperbesar, atau buka daftar objek."></canvas>
+<div class="vignette"></div>
+<div id="loading" role="status">Memuat peta permukaan…</div>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 56 46" fill="none" aria-hidden="true">
+      <defs><linearGradient id="l" x1="10%" y1="10%" x2="95%" y2="100%"><stop stop-color="#e9e5ff"/><stop offset="1" stop-color="#8c77ff"/></linearGradient></defs>
+      <circle cx="28" cy="23" r="15" stroke="url(#l)" stroke-width="4.3"/>
+      <path d="M13 24 C-9 43,13 40,34 27 S64 0,41 10" stroke="#cfbfff" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="47.6" cy="8.5" r="3.4" fill="#fff"/>
+    </svg>ORBITA
+  </div>
+  <nav class="glass" aria-label="Tampilan">
+    <button id="solar" aria-pressed="true"><i data-icon="orbit"></i>Tata Surya</button>
+    <button id="meteor" aria-pressed="false"><i data-icon="meteor"></i>Meteor</button>
+    <button id="galaxy" aria-pressed="false"><i data-icon="spiral"></i>Bima Sakti</button>
+  </nav>
+  <div class="tools">
+    <button id="search" class="glass" title="Cari objek (/)" aria-label="Cari objek"><i data-icon="search"></i><span>Cari objek</span><kbd>/</kbd></button>
+    <button id="info" class="icon" title="Panduan dan sumber data" aria-label="Panduan dan sumber data"><i data-icon="info"></i></button>
+    <button id="full" class="icon" title="Layar penuh" aria-label="Layar penuh"><i data-icon="expand"></i></button>
+  </div>
+</header>
+<button id="clock" title="Atur tanggal dan waktu" aria-label="Atur tanggal dan waktu">
+  <span id="mode"><b></b><span id="modeText">WAKTU NYATA</span></span>
+  <span class="time"><span id="hours"></span><small id="zone"></small></span>
+  <span id="today"></span>
+</button>
+<button id="sunMotion" class="glass"><i data-icon="sun"></i>Gerak Matahari<i data-icon="right"></i></button>
+<div id="rail">
+  <button id="layers" class="icon glass" title="Lapisan tampilan" aria-label="Lapisan tampilan"><i data-icon="layers"></i></button>
+  <div class="glass stepper">
+    <button id="zoomIn" class="icon" title="Perbesar" aria-label="Perbesar"><i data-icon="plus"></i></button>
+    <button id="zoomOut" class="icon" title="Perkecil" aria-label="Perkecil"><i data-icon="minus"></i></button>
+  </div>
+  <button id="home" class="icon glass" title="Atur ulang kamera (R)" aria-label="Atur ulang kamera"><i data-icon="target"></i></button>
+</div>
+<section id="layerMenu" class="popup glass" hidden>
+  <h3>Lapisan tampilan</h3>
+  <label><i data-icon="tag"></i>Nama objek<input id="names" type="checkbox" checked></label>
+  <label class="solarOnly"><i data-icon="orbit"></i>Garis orbit<input id="paths" type="checkbox" checked></label>
+  <label class="solarOnly"><i data-icon="dust"></i>Sabuk asteroid<input id="belt" type="checkbox" checked></label>
+  <label class="solarOnly"><i data-icon="meteor"></i>Komet<input id="comets" type="checkbox" checked></label>
+  <label><i data-icon="spark"></i>Debu galaksi<input id="dust" type="checkbox" checked></label>
+  <label class="solarOnly"><i data-icon="scale"></i>Jarak proporsional<input id="scale" type="checkbox"></label>
+  <p id="scaleNote">Jarak dipadatkan dan ukuran objek diperbesar agar mudah dilihat.</p>
+</section>
+<aside id="details" class="glass" hidden>
+  <div class="paneltop"><span id="kind" class="eyebrow"></span><button class="icon" id="closeDetail" aria-label="Kembali ke peta" title="Kembali ke peta (Esc)"><i data-icon="close"></i></button></div>
+  <h1 id="objectName"></h1>
+  <div id="tabs" class="tabs"></div>
+  <div id="infoMain"><p id="blurb"></p>
+  <dl id="facts"></dl>
+  <button class="action" id="special" hidden></button>
+  <div id="extra"></div></div>
+  <div id="inspector" hidden></div>
+  <div class="prevnext"><button id="prev"><i data-icon="left"></i><span></span></button><button id="next"><span></span><i data-icon="right"></i></button></div>
+</aside>
+<div id="galaxyCaption" hidden><h1>Bima Sakti</h1><p>Galaksi spiral berbatang · Ilustrasi 3D</p>
+  <button class="glass" id="galacticTrip"></button>
+</div>
+<section class="glass" id="meteorPanel" hidden>
+  <div class="paneltop"><span class="eyebrow">SIMULASI LANGIT BUMI</span><button id="collapseSky" class="icon" aria-label="Lipat atau buka pengaturan"><i data-icon="down"></i></button></div>
+  <div class="tabs" id="showers"></div>
+  <div id="meteorSettings">
+    <div class="mValues"><span>Puncak tahunan<strong id="peak"></strong></span><span>Kecepatan<strong id="velocity"></strong></span></div>
+    <p id="showerNote"></p>
+    <label for="density">Intensitas visual <output id="amount"></output></label><input type="range" min="1" max="10" value="5" id="density">
+    <button class="action" id="burst">Munculkan hujan meteor</button>
+    <button class="action" id="parentComet"></button>
+  </div>
+</section>
+<div id="sceneHint" hidden></div>
+<div id="footer">
+  <button id="weather" title="Cuaca antariksa NOAA" aria-label="Cuaca antariksa NOAA">
+    <i data-icon="wind"></i><span><small>Angin surya</small><strong id="wind">Menghubungkan…</strong></span><i data-icon="right"></i>
+  </button>
+  <div class="transport glass">
+    <button id="calendar" title="Atur waktu" aria-label="Atur waktu"><i data-icon="calendar"></i></button>
+    <div class="divider"></div>
+    <button id="slower" title="Kurangi laju atau putar mundur" aria-label="Kurangi laju atau putar mundur"><i data-icon="slow"></i></button>
+    <button id="play" title="Jeda (Spasi)" aria-label="Jeda"><i data-icon="pause"></i></button>
+    <button id="faster" title="Tambah laju" aria-label="Tambah laju"><i data-icon="fast"></i></button>
+    <button id="rate" title="Laju simulasi"><span>1×</span><i data-icon="down"></i></button>
+    <div class="divider"></div>
+    <button id="now" title="Kembali ke waktu nyata"><i data-icon="sync"></i>Sekarang</button>
+  </div>
+  <button id="objects" class="glass" title="Daftar objek" aria-label="Daftar objek"><i data-icon="grid"></i><span>Daftar objek</span><i data-icon="up"></i></button>
+</div>
+<section class="popup glass" id="rateMenu" hidden><h3>Laju simulasi</h3><div id="speeds"></div></section>
+<div role="status" id="note" hidden></div>
+</main>
+<dialog id="catalog">
+  <div class="paneltop"><h2>Daftar objek</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+  <label class="find"><i data-icon="search"></i><input type="search" autocomplete="off" id="query" placeholder="Cari planet, bulan, komet…" aria-label="Cari objek langit"></label>
+  <div id="categories" class="tabs"></div>
+  <div id="results"></div><p id="empty" hidden>Objek tidak ditemukan.</p>
+</dialog>
+<dialog id="dateBox">
+  <div class="paneltop"><h2>Atur waktu</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+  <form id="chooseTime">
+    <label for="dateInput" id="timeLabel"></label><input type="datetime-local" step="1" required id="dateInput">
+    <p>Jelajahi tahun 1950 sampai 2100. Waktu yang dipilih akan dijeda hingga kamu menekan tombol putar.</p>
+    <div class="formButtons"><button type="button" id="toLive">Sekarang</button><button class="primary" type="submit">Terapkan</button></div>
+  </form>
+</dialog>
+<dialog id="conditions">
+  <div class="paneltop"><h2>Cuaca antariksa</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+  <p>Pengamatan terbaru dari NOAA SWPC. Waktu pengukuran tetap mengikuti dunia nyata saat simulasi berjalan.</p>
+  <div class="reading"><i data-icon="wind"></i><div>Kecepatan angin surya<strong id="speedValue">—</strong><small id="speedDate"></small></div></div>
+  <div class="reading"><i data-icon="pulse"></i><div>Aktivitas geomagnetik · Estimasi Kp<strong id="kpValue">—</strong><small id="kpDate"></small></div></div>
+  <div id="kpChart"></div>
+  <p id="net"></p>
+  <div class="formButtons"><a href="https://www.swpc.noaa.gov/products/real-time-solar-wind" target="_blank" rel="noopener">NOAA SWPC ↗</a><button id="retry" class="primary">Perbarui</button></div>
+</dialog>
+<dialog id="about">
+  <div class="paneltop"><h2>Menjelajahi Orbita</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+  <p>Seret untuk memutar pandangan. Gunakan roda tetikus atau cubit dengan dua jari untuk mengubah jarak. Pilih objek untuk melihat permukaan dan data orbitnya.</p>
+  <p>Tekan <kbd>Spasi</kbd> untuk menjeda, <kbd>R</kbd> untuk memulihkan kamera, <kbd>/</kbd> untuk mencari, dan <kbd>Esc</kbd> untuk kembali. Tombol panah memutar pandangan.</p>
+  <h3>Waktu dan skala</h3>
+  <p>Jam mengikuti perangkatmu. Posisi planet dan Bulan dihitung setiap detik dalam mode waktu nyata. Percepat simulasi untuk melihat pergerakannya. Jarak awal dipadatkan dan ukuran benda diperbesar. Pilih lapisan Jarak proporsional untuk membandingkan jarak sebenarnya.</p>
+  <h3>Sumber dan batas model</h3>
+  <p>Pilih planet lalu buka Struktur atau Bulan. Ada 24 satelit pilihan. Orbit empat bulan besar Jupiter dan Bulan Bumi dihitung dengan Astronomy Engine. Untuk 19 lainnya, elemen orbit JPL diinterpolasi dari sampel 20 hari. Galeri menggunakan <a href="https://science.nasa.gov/3d-resources/">model NASA</a> dan <a href="https://ssd.jpl.nasa.gov/sats/phys_par/">parameter satelit JPL</a>. Penampang interior bersifat skematis.</p>
+  <p>Dalam peta utama, kamera mengikuti Matahari. Pilih Gerak Matahari untuk melihat perjalanannya relatif terhadap pusat massa. Di Bima Sakti, putar tur ilustratif satu orbit galaksi sekitar <a href="https://science.nasa.gov/sun/facts/">230 juta tahun</a>. Tur memiliki waktu terpisah dari kalender.</p>
+  <p>Mode <a href="https://science.nasa.gov/solar-system/meteors-meteorites/">Meteor</a> menggambarkan jejak cahaya di atmosfer Bumi. Arah, intensitas, dan lanskap dibuat untuk simulasi. Puncak tahunan adalah perkiraan, tanpa prediksi cuaca atau arah langit di lokasi pengguna.</p>
+  <p><a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> menghitung posisi planet serta Bulan. Tabel <a href="https://ssd.jpl.nasa.gov/horizons/">NASA JPL Horizons</a> untuk Ceres dan keempat komet diinterpolasi dari sampel 10 hari. Garis orbit adalah pendekatan. Ukuran merujuk ke <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL</a>.</p>
+  <p>Kecepatan angin surya dan estimasi Kp dari <a href="https://services.swpc.noaa.gov/">NOAA SWPC</a> diperiksa setiap menit saat halaman aktif dan memerlukan internet. Jam serta model orbit tetap berjalan tanpa koneksi.</p>
+  <p>Tekstur dari <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) diproyeksikan dan diberi pencahayaan. Peta Ceres berasal dari <a href="https://science.nasa.gov/resource/ceres-3d-model/">NASA VTAD</a>. Orientasi permukaan, cahaya, bintang, debu, partikel asteroid, bentuk komet dan <a href="https://science.nasa.gov/universe/galaxies/">Bima Sakti</a> adalah ilustrasi.</p>
+</dialog>
+<noscript>Aktifkan JavaScript untuk membuka Orbita.</noscript>
+<!--LICENSE-->
+<script>/*LIB*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
