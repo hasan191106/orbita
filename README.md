@@ -1,10 +1,22 @@
-# ORBITA 2
+# ORBITA 3D · Pratinjau lokal
 
-Penjelajah Tata Surya dan Bima Sakti dalam bahasa Indonesia. **Buka Orbita.html dengan Chrome atau Edge** untuk langsung mencoba aplikasi. Semua aset gambar, font, pustaka astronomi, dan tabel orbit sudah tertanam. Hanya cuaca antariksa yang memerlukan internet. Folder kode sumber ini dapat digunakan untuk membangun ulang aplikasi.
+**Buka [Orbita-3D.html](Orbita-3D.html) di Chrome atau Edge**. Cukup satu berkas, tanpa instalasi. Semua tekstur, font, katalog, pustaka, dan tabel orbit sudah tertanam. Cuaca antariksa memerlukan internet. Lokasi otomatis bergantung pada dukungan dan izin peramban. Pilihan kota dan koordinat manual tetap bisa dipakai secara luring.
 
-Untuk mencoba langsung dari GitHub, buka [Orbita.html](Orbita.html), pilih **Download raw file**, lalu buka file yang sudah diunduh di peramban. Untuk mendapatkan seluruh kode sumber dan tabel data, pilih **Code → Download ZIP**.
+## Mengamati langit
 
-![Pratinjau peta Tata Surya di ORBITA 2](docs/pratinjau.png)
+1. Tekan **Jakarta** untuk memilih salah satu dari 18 kota atau mengetik koordinat. Contohnya, Yogyakarta berada di sekitar lintang −7,8° dan bujur 110,37°. Jam memakai zona perangkat. Pilihan lokasi berlaku selama halaman terbuka.
+2. Seret langit ke segala arah dan gulir untuk memperbesar. Azimut dihitung dari utara menuju timur. Alt adalah ketinggian di atas cakrawala dan FOV menyatakan lebar bidang pandang. Tombol **R** memulihkan arah awal yang dipilih berdasarkan bintang terang di atas cakrawala.
+3. Tekan **/** atau **Jelajahi langit**. Coba cari **Orion**, **Sirius** atau **HIP 32349**. Objek terpilih diikuti otomatis. Seret untuk melepaskan, tekan **Ikuti** untuk menguncinya lagi. Lanskap disembunyikan sementara jika objek yang dipilih dekat atau di bawah cakrawala.
+4. Pilih bintang atau planet dan tekan **Jadwal**. Tekan salah satu peristiwa untuk menjeda waktu saat pusat objek melintasi cakrawala. Perhitungan memeriksa perubahan tanda ketinggian geometris setiap lima menit selama 24 jam ke depan, terbatas pada rentang simulasi. Lintasan sangat singkat di dekat kutub dapat terlewat. Refraksi, ketinggian lokasi, pegunungan dan cuaca tidak diperhitungkan.
+5. Cari **Saturnus** dan tekan **Terbang ke objek** untuk beralih ke model WebGL 2. Seret untuk mengitari planet dan melihat cincin dari sisi lain. Buka **Bulan** untuk memilih satelit. Tekan **Temukan di langit** pada panel planet untuk kembali ke arah planet dari Bumi.
+6. Tekan **C** untuk garis rasi, **G** untuk kisi, **A** untuk pengaruh cahaya siang. Mode planetarium awal menampilkan bintang walaupun Matahari berada di atas cakrawala. Warna, kecerahan, bentang alam, orientasi permukaan, pencahayaan, dan ukuran objek bersifat ilustratif. Mode ringan otomatis memakai Canvas jika WebGL 2 tidak tersedia. Transisi terbang dinonaktifkan bila sistem meminta pengurangan gerak.
+
+## Katalog dan mesin 3D
+
+- [d3-celestial](https://github.com/ofrohn/d3-celestial) oleh Olaf Frohn, [lisensi BSD](vendor/celestial-LICENSE.txt). Katalog XHIP, nama, dan diagram rasi diringkas dari stars.6.json, starnames.json, constellations.json, dan constellations.lines.json ke vendor/sky.json. Ada 5.044 bintang, 88 rasi dan 89 pola karena Serpens terbagi dua. Setiap baris bintang menyimpan nomor HIP, asensio rekta dan deklinasi J2000 dalam derajat, magnitudo, indeks warna, nama dan singkatan rasi. Gerak diri tiap bintang diabaikan.
+- [Deep Star Maps](https://science.nasa.gov/svs/deep-star-maps/) oleh Ernie Wright, NASA Scientific Visualization Studio. Peta J2000 starmap_4k.jpg diproyeksikan ke bola langit. Bintang latar tambahan di peta ini hanya dapat dilihat. Bintang dalam katalog juga dapat dipilih.
+- [Three.js r160](https://github.com/mrdoob/three.js/tree/r160) dengan [lisensi MIT](vendor/three-LICENSE.txt). Modul space.js menggambar permukaan, cahaya malam, cincin, sabuk asteroid, dan lintasan. Kamera menggunakan proyeksi perspektif. Peta sistem menggunakan skala visual. Ketika kamera tiba, objek ditampilkan tersendiri. Panel struktur dan gerak Matahari tetap berupa diagram, mode Meteor menggunakan animasi langit, dan Bima Sakti memakai awan titik tiga dimensi.
+- Modul dome.js menggunakan rotasi EQJ ke horizon dari Astronomy Engine. Sembilan objek bergerak dalam tampilan Langit adalah Matahari, Bulan, dan tujuh planet selain Bumi. Modul observatory.js mengatur pencarian, pelacakan dan lokasi. Kode aplikasi tidak mengirim koordinat pengamat ke server.
 
 ## Mulai menjelajah
 
@@ -71,13 +83,15 @@ node test.cjs
 node build.cjs
 ```
 
-Buka **index.html** yang terbentuk. Untuk menentukan nama lain, gunakan `node build.cjs Orbita.html`. Sumber antarmuka ada di page.html, layout.css, dan ui.js. Modul astro.js menghitung posisi. render.js serta galaxy.js menggambar model. Peta dan font ada di assets, pustaka ada di vendor.
+Buka **index.html** yang terbentuk. Untuk memperbarui berkas pratinjau, gunakan `node build.cjs Orbita-3D.html`. Sumber antarmuka ada di page.html, layout.css, observatory.css, dan ui.js. Modul astro.js menghitung posisi. render.js serta galaxy.js menggambar model. Peta dan font ada di assets, pustaka ada di vendor.
 
 Modul worlds.js memuat profil planet, katalog satelit, dan perhitungan elemen orbit. explore.js menangani bentuk satelit 3D, interior, sistem bulan, jejak Matahari, dan meteor.
 
 Bila diperlukan, `node refresh-jpl.cjs` mengunduh ulang 25 tabel dari Horizons secara berurutan dan menggantinya setelah struktur dasar diperiksa. Jalankan pengujian dan kompilasi ulang setelah memperbarui tabel. Pembaruan tabel bersifat opsional. Aplikasi yang dibuka pengguna tidak mengakses Horizons langsung.
 
 ## Pemeriksaan dan batas ketelitian
+
+- Pengujian langit membandingkan dua jalur perhitungan di Astronomy Engine untuk 135 pasangan azimut dan ketinggian, pada lima lokasi dan tiga waktu. Uji ini mengukur konsistensi internal. Pengujian juga memeriksa jadwal Matahari dan Sirius.
 
 - test.cjs memeriksa simpul interpolasi, jarak, kecepatan, serta kestabilan perhitungan pada lima tanggal dari 1950 sampai 2100.
 - checks.json berisi sampel pembanding JPL pada 31 Desember 2026 pukul 00.00 UT. Pada saat itu, selisih vektor posisi model untuk Phobos sekitar 17 km, Titan 101 km, Miranda 54 km, Triton 31 km, dan Nereid 1.856 km. Selisih untuk pusat Matahari terhadap pusat massa sekitar satu meter pada sampel tersebut. Nilai ini bergantung pada objek dan tanggal.

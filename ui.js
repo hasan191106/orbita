@@ -1,4 +1,8 @@
 const icons={
+  stars:'<path d="m5 7 7 4 7-7m-7 7 5 8M5 7 3 17"/><circle cx="5" cy="7" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="17" cy="19" r="2"/><circle cx="3" cy="17" r="1"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6q7 3 14 0M5 18q7-3 14 0"/>',
+  pin:'<path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/>',
+  mountain:'<path d="m2 20 8-16 5 10 3-5 5 11ZM7 10l3 2 3-2"/>',
   meteor:'<path d="m3 14 10-10m-2 12L21 6m-8 14 8-8M4 9l5-5"/><circle cx="6" cy="17" r="3.5"/><path d="m9 18 8-8"/>',
   sun:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5"/>',
   orbit:'<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-35 12 12)"/><path d="M4 10a8.3 8.3 0 0 1 12-5.5M20 14a8.3 8.3 0 0 1-12 5.5"/>',
@@ -112,10 +116,15 @@ document.addEventListener('fullscreenchange',()=>{
 });
 if(!document.fullscreenEnabled)$('full').hidden=true;
 function resetCamera(){
-  goal=mode==='solar'?solarCam():galaxyCam();spin=latitude=0;detailZoom=1;moonPitch=.57;moonAzimuth=-.25;dirty=true;
+  if(mode==='dome')chooseSky(null);
+  goal=mode==='dome'?domeCam():mode==='solar'?solarCam():galaxyCam();spin=latitude=0;detailZoom=1;moonPitch=.57;moonAzimuth=-.25;dirty=true;
 }
 function updateLayers(){
-  document.querySelectorAll('.solarOnly').forEach(el=>el.hidden=mode==='galaxy');
+  document.querySelectorAll('.solarOnly').forEach(el=>el.hidden=mode!=='solar');
+  if(mode==='dome'){
+    $('scaleNote').textContent='Mode planetarium memperlihatkan bintang sepanjang hari. Aktifkan ikon Matahari untuk melihat efek cahaya siang.';
+    return;
+  }
   $('scaleNote').textContent=mode==='galaxy'?'Sebaran bintang dan debu adalah ilustrasi Bima Sakti.':opts.scale?'Jarak proporsional. Ukuran benda diperbesar. Gunakan daftar objek untuk mencari planet yang bertumpuk.':'Jarak dipadatkan dan ukuran objek diperbesar agar mudah dilihat.';
 }
 $('layers').onclick=()=>{
@@ -131,12 +140,15 @@ for(const k of Object.keys(opts)){
 }
 function zoomBy(f){
   if(mode==='meteor')return;
-  if(focus)detailZoom=clamp(detailZoom*f,.4,2.6);
+  if(mode==='dome')goal.zoom=clamp(goal.zoom*f,.60,22);
+  else if(focus)detailZoom=clamp(detailZoom*f,.4,2.6);
   else goal.zoom=clamp(goal.zoom*f,.32,mode==='galaxy'?3.2:opts.scale?70:5.2);
   dirty=true;
 }
 $('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);$('home').onclick=resetCamera;
 function toMode(next){
+  $('dome').setAttribute('aria-pressed',next==='dome');
+  $('search').title=next==='dome'?'Cari bintang, rasi, atau planet (/)':'Cari objek (/)';
   exitDetail();closeMenus();hover=null;galaxyRunning=false;galaxyProgress=0;
   if(mode!==next){mode=next;resetCamera();cam={...goal}}
   else resetCamera();
@@ -198,6 +210,7 @@ $('query').onkeydown=e=>{
   }
 };
 function openCatalog(find){
+  if(mode==='dome'&&find)return openSkyFinder();
   makeCatalog();$('query').value='';$('catalog').showModal();filterCategory('Semua');
   if(find)$('query').focus();
 }
@@ -218,11 +231,18 @@ function hit(x,y){
   return id;
 }
 function drag(dx,dy){
-  if(mode==='meteor'){radiant=[clamp(radiant[0]+dx/W,.1,.87),clamp(radiant[1]+dy/H,.14,.65)]}
+  if(mode==='dome'){
+    following=false;
+    const f=Math.max(H*.76,W*.405)*cam.zoom;
+    cam.yaw=goal.yaw=cam.yaw-dx/(f*Math.max(.19,Math.cos(cam.pitch)));
+    const minPitch=skyOpts.ground&&!(picked&&toLocal(picked.vec)[2]<.13)?-.1/cam.zoom:-PI/2+.001;
+    cam.pitch=goal.pitch=clamp(cam.pitch+dy/f,minPitch,PI/2-.001);
+  }
+  else if(mode==='meteor'){radiant=[clamp(radiant[0]+dx/W,.1,.87),clamp(radiant[1]+dy/H,.14,.65)]}
   else if(focus&&detailTab==='moons'){moonAzimuth+=dx*.006;moonPitch=clamp(moonPitch+dy*.006,.1,1.52)}
   else if(focus){spin-=dx/Math.min(W,760)*.82;latitude=clamp(latitude+dy*.005,-1.38,1.38)}
   else{
-    goal.yaw+=dx*.006;goal.pitch=clamp(goal.pitch+dy*.004,.08,PI/2);
+    goal.yaw+=dx*.006;goal.pitch=clamp(goal.pitch+dy*.004,mode==='solar'&&gpu?-1.56:.08,1.56);
     cam.yaw=goal.yaw;cam.pitch=goal.pitch;
   }
   dirty=true;
@@ -258,7 +278,10 @@ scene.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.d
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.target.matches('input')||e.metaKey||e.altKey||e.ctrlKey)return;
   switch(e.key){
-    case 'Escape':if(!$('rateMenu').hidden||!$('layerMenu').hidden)closeMenus();else if(focus?.parent)showObject(focus.parent,'moons');else if(mode!=='solar')toMode('solar');else exitDetail();break;
+    case 'Escape':if(!$('rateMenu').hidden||!$('layerMenu').hidden)closeMenus();else if(mode==='dome')chooseSky(null);else if(focus?.parent)showObject(focus.parent,'moons');else if(mode!=='solar')toMode('solar');else exitDetail();break;
+    case 'g':case 'G':if(mode==='dome')$('skyGrid').click();break;
+    case 'c':case 'C':if(mode==='dome')$('figures').click();break;
+    case 'a':case 'A':if(mode==='dome')$('daylight').click();break;
     case '/':e.preventDefault();openCatalog(true);break;
     case 'r': case 'R':resetCamera();break;
     case ' ':if(e.target.matches('button:focus-visible,input'))return;e.preventDefault();$('play').click();break;
@@ -342,6 +365,11 @@ function frame(t){
   if(lastSecond!==sec){
     lastSecond=sec;clock();updatePositions(sim);dirty=true;
     if(focus&&(t-lastFacts>125||paused)){showFacts();lastFacts=t}
+  }
+  if(mode==='dome'&&picked&&following){placeSky(sim);skyAim(picked)}
+  if(flyingUntil&&mode==='solar'){
+    dirty=true;
+    if(t>=flyingUntil)flyingUntil=0;
   }
   for(const k of ['zoom','yaw','pitch']){
     const d=goal[k]-cam[k];

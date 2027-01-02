@@ -51,3 +51,39 @@ for(const [id,rows] of Object.entries(JPL)){
 }
 console.log('OK');
 `,ctx);
+ctx.SKYDATA=JSON.parse(read('vendor/sky.json'));
+vm.runInContext(read('dome.js'),ctx);
+vm.runInContext(`
+assert.equal(starList.length,5044);
+assert.equal(new Set(constellations.map(c=>c.code)).size,88);
+assert.equal(skyIndex.size,celestial.length);
+let count=0;
+for(const [lat,lon] of [[-6.2,106.82],[0,0],[51.51,-.13],[-33.87,151.21],[76,15]]){
+  Object.assign(site,{lat,lon});
+  const obs=new A.Observer(lat,lon,0);
+  for(const ms of [START,Date.UTC(2026,11,31,13),END]){
+    placeSky(ms);
+    const time=new Date(ms);
+    for(const o of wanderers){
+      const eq=A.Equator(o.id,time,obs,true,true);
+      const hz=A.Horizon(time,obs,eq.ra,eq.dec),p=toLocal(o.vec);
+      assert(Math.abs(bearingOf(p)-hz.azimuth)<1e-6);
+      assert(Math.abs(altitudeOf(p)-hz.altitude)<1e-6);
+      count++;
+    }
+    for(const s of starList.slice(0,100)){
+      assert(norm(add(s.vec,mul(toEquatorial(toLocal(s.vec)),-1)))<1e-9);
+    }
+  }
+}
+Object.assign(site,{lat:-6.2,lon:106.82});
+for(const obj of [skyIndex.get('Sun'),skyIndex.get('HIP 32349')]){
+  const events=horizonTimes(obj,Date.UTC(2026,11,31,13));
+  assert.equal(events.length,2);
+  for(const event of events){
+    placeSky(event.time);
+    assert(Math.abs(altitudeOf(toLocal(obj.vec)))<.002);
+  }
+}
+console.log(count,'posisi horizontal cocok, 88 rasi dan 5.044 bintang tersedia, jadwal lintasan OK');
+`,ctx);

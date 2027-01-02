@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060713">
-<title>ORBITA • Penjelajah Tata Surya</title>
+<title>ORBITA 3D • Planetarium</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
-<main id="viewer">
+<main id="viewer" data-mode="dome">
 <canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="world" aria-hidden="true" hidden></canvas>
 <canvas id="scene" aria-label="Model tiga dimensi. Seret untuk memutar, gulir untuk memperbesar, atau buka daftar objek."></canvas>
 <div class="vignette"></div>
 <div id="loading" role="status">Memuat peta permukaan…</div>
@@ -20,10 +21,11 @@
       <circle cx="28" cy="23" r="15" stroke="url(#l)" stroke-width="4.3"/>
       <path d="M13 24 C-9 43,13 40,34 27 S64 0,41 10" stroke="#cfbfff" stroke-width="2.5" stroke-linecap="round"/>
       <circle cx="47.6" cy="8.5" r="3.4" fill="#fff"/>
-    </svg>ORBITA
+    </svg>ORBITA<sup>3D</sup>
   </div>
   <nav class="glass" aria-label="Tampilan">
-    <button id="solar" aria-pressed="true"><i data-icon="orbit"></i>Tata Surya</button>
+    <button id="dome" aria-pressed="true"><i data-icon="stars"></i>Langit</button>
+    <button id="solar" aria-pressed="false"><i data-icon="orbit"></i>Tata Surya</button>
     <button id="meteor" aria-pressed="false"><i data-icon="meteor"></i>Meteor</button>
     <button id="galaxy" aria-pressed="false"><i data-icon="spiral"></i>Bima Sakti</button>
   </nav>
@@ -39,7 +41,21 @@
   <span id="today"></span>
 </button>
 <button id="sunMotion" class="glass"><i data-icon="sun"></i>Gerak Matahari<i data-icon="right"></i></button>
+<button id="locationBtn" class="glass skyControl" title="Pilih lokasi pengamatan"><i data-icon="pin"></i><span>Jakarta</span><i data-icon="down"></i></button>
+<div id="bearing" class="skyControl">
+  <strong></strong><span id="skyAngle"></span><small id="skyLight">Planetarium</small>
+</div>
+<div id="skyCard" class="glass skyControl" hidden>
+ <div class="paneltop"><span class="eyebrow" id="celestialType"></span><button id="dismissStar" class="icon" aria-label="Tutup objek"><i data-icon="close"></i></button></div>
+ <h2 id="celestialName"></h2><p id="celestialInfo"></p><div class="readings"><span id="azRead"></span><span id="altRead"></span></div>
+ <div class="actions"><button id="followStar"><i data-icon="target"></i><span>Ikuti</span></button><button id="events" title="Terbit dan terbenam"><i data-icon="calendar"></i>Jadwal</button><button id="goBody">Terbang ke objek<i data-icon="right"></i></button></div>
+</div>
 <div id="rail">
+  <div class="glass stepper skyControl">
+    <button class="icon" id="figures" title="Garis rasi (C)" aria-label="Garis rasi" aria-pressed="true"><i data-icon="stars"></i></button>
+    <button class="icon" id="skyGrid" title="Kisi azimut dan ketinggian (G)" aria-label="Kisi azimut dan ketinggian" aria-pressed="false"><i data-icon="globe"></i></button>
+    <button class="icon" id="daylight" title="Simulasikan cahaya siang (A)" aria-label="Simulasikan cahaya siang" aria-pressed="false"><i data-icon="sun"></i></button>
+  </div>
   <button id="layers" class="icon glass" title="Lapisan tampilan" aria-label="Lapisan tampilan"><i data-icon="layers"></i></button>
   <div class="glass stepper">
     <button id="zoomIn" class="icon" title="Perbesar" aria-label="Perbesar"><i data-icon="plus"></i></button>
@@ -50,6 +66,7 @@
 <section id="layerMenu" class="popup glass" hidden>
   <h3>Lapisan tampilan</h3>
   <label><i data-icon="tag"></i>Nama objek<input id="names" type="checkbox" checked></label>
+  <label class="skyControl"><i data-icon="mountain"></i>Lanskap<input id="ground" type="checkbox" checked></label>
   <label class="solarOnly"><i data-icon="orbit"></i>Garis orbit<input id="paths" type="checkbox" checked></label>
   <label class="solarOnly"><i data-icon="dust"></i>Sabuk asteroid<input id="belt" type="checkbox" checked></label>
   <label class="solarOnly"><i data-icon="meteor"></i>Komet<input id="comets" type="checkbox" checked></label>
@@ -84,6 +101,7 @@
 </section>
 <div id="sceneHint" hidden></div>
 <div id="footer">
+  <button id="skyFind" class="skyControl glass"><i data-icon="spark"></i>Jelajahi langit<i data-icon="up"></i></button>
   <button id="weather" title="Cuaca antariksa NOAA" aria-label="Cuaca antariksa NOAA">
     <i data-icon="wind"></i><span><small>Angin surya</small><strong id="wind">Menghubungkan…</strong></span><i data-icon="right"></i>
   </button>
@@ -102,6 +120,28 @@
 <section class="popup glass" id="rateMenu" hidden><h3>Laju simulasi</h3><div id="speeds"></div></section>
 <div role="status" id="note" hidden></div>
 </main>
+<dialog id="eventBox">
+ <div class="paneltop"><h2 id="eventName"></h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+ <p id="eventSite"></p>
+ <div id="eventList"></div>
+ <p>Perkiraan 24 jam sejak waktu simulasi. Terbit dan terbenam dihitung ketika pusat objek melewati ketinggian 0°, tanpa pengaruh refraksi, cuaca, atau medan. Pilih waktu untuk melompat ke peristiwa tersebut.</p>
+</dialog>
+<dialog id="locationBox">
+ <div class="paneltop"><h2>Lokasi pengamatan</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+ <form id="locationForm">
+ <label>Kota<select id="cities"></select></label>
+ <div class="coordinates"><label>Lintang (°)<input id="observerLat" required type="number" min="-90" max="90" step="any"></label><label>Bujur (°)<input id="observerLon" required type="number" min="-180" max="180" step="any"></label></div>
+ <p>Gunakan nilai negatif untuk lintang selatan atau bujur barat. Jam tetap mengikuti zona waktu perangkat. Koordinat hanya digunakan di perangkat ini.</p>
+ <div role="status" id="gpsStatus"></div>
+ <div class="formButtons"><button type="button" id="gps"><i data-icon="pin"></i>Lokasi saya</button><button class="primary">Terapkan</button></div>
+ </form>
+</dialog>
+<dialog id="skyFinder">
+ <div class="paneltop"><h2>Jelajahi langit</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+ <label class="find"><i data-icon="search"></i><input id="skyQuery" type="search" autocomplete="off" placeholder="Cari Sirius, Orion, HIP 32349…" aria-label="Cari di langit"></label>
+ <div id="skyTabs" class="tabs"></div>
+ <div id="skyRows"></div>
+</dialog>
 <dialog id="catalog">
   <div class="paneltop"><h2>Daftar objek</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
   <label class="find"><i data-icon="search"></i><input type="search" autocomplete="off" id="query" placeholder="Cari planet, bulan, komet…" aria-label="Cari objek langit"></label>
@@ -127,6 +167,9 @@
 </dialog>
 <dialog id="about">
   <div class="paneltop"><h2>Menjelajahi Orbita</h2><button class="icon" data-close aria-label="Tutup"><i data-icon="close"></i></button></div>
+  <p>Di Langit, tekan nama kota untuk mengubah lokasi. Seret langit 360°, gulir untuk mengubah bidang pandang dan klik bintang untuk melacaknya. Pilih planet lalu tekan Terbang ke objek untuk melihatnya dari ruang angkasa.</p>
+  <p>Tombol <kbd>C</kbd> menampilkan rasi dan <kbd>G</kbd> menampilkan kisi. Mode planetarium membuat bintang terlihat sepanjang hari. Gunakan <kbd>A</kbd> untuk simulasi cahaya siang. Lanskap bersifat ilustratif. Azimut diukur dari utara ke timur, ketinggian dihitung terhadap cakrawala geometris tanpa refraksi.</p>
+  <p>Langit menggunakan katalog XHIP dan pola rasi dari <a href="https://github.com/ofrohn/d3-celestial">d3-celestial, Olaf Frohn</a>, peta <a href="https://science.nasa.gov/svs/deep-star-maps/">NASA SVS, Ernie Wright</a> dan <a href="https://threejs.org/">Three.js</a>. Posisi bintang memakai koordinat tetap J2000. Kecerahan, fase, ukuran tampak dan warna disederhanakan.</p>
   <p>Seret untuk memutar pandangan. Gunakan roda tetikus atau cubit dengan dua jari untuk mengubah jarak. Pilih objek untuk melihat permukaan dan data orbitnya.</p>
   <p>Tekan <kbd>Spasi</kbd> untuk menjeda, <kbd>R</kbd> untuk memulihkan kamera, <kbd>/</kbd> untuk mencari, dan <kbd>Esc</kbd> untuk kembali. Tombol panah memutar pandangan.</p>
   <h3>Waktu dan skala</h3>
@@ -142,6 +185,7 @@
 <noscript>Aktifkan JavaScript untuk membuka Orbita.</noscript>
 <!--LICENSE-->
 <script>/*LIB*/</script>
+<script>/*THREE*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

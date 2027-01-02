@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/Orbita.html" }
+    { "source": "/", "destination": "/Orbita-3D.html" }
   ]
 }

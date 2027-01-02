@@ -25,7 +25,7 @@ async function loadTextures(){
   const maxWidth=narrow?1024:1536;
   async function decode([key,data]){
     const im=new Image();im.src=data;await im.decode();
-    const limit=/^[A-Z]/.test(key)?1024:maxWidth;
+    const limit=key==='starmap'?(narrow?2048:4096):/^[A-Z]/.test(key)?1024:maxWidth;
     const scale=Math.min(1,limit/Math.max(im.width,im.height));
     const c=surface(Math.round(im.width*scale),Math.round(im.height*scale)),g=c.getContext('2d');
     g.drawImage(im,0,0,c.width,c.height);
@@ -337,7 +337,10 @@ function drawDetail(now){
 function draw(now){
   targets=[];ctx.clearRect(0,0,W,H);
   if(!mapsReady)return;
-  if(mode==='meteor')drawMeteorSky(now);
+  $('world').hidden=true;
+  if(mode==='dome')drawDome();
+  else if(mode==='solar'&&(!focus||['main','profile','moons'].includes(detailTab))&&renderSpace(now))return;
+  else if(mode==='meteor')drawMeteorSky(now);
   else if(focus)drawDetail(now);
   else if(mode==='galaxy')drawGalaxy(now);
   else drawSystem(now);

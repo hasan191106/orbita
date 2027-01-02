@@ -1,0 +1,112 @@
+#world{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.brand sup{font:500 11px Space;letter-spacing:1px;color:#c7c4ff;border:1px solid #b3b5ff52;background:#8a8ad318;border-radius:6px;padding:2px 4px}
+#viewer:not([data-mode=dome]) .skyControl,[data-mode=dome] #sunMotion,[data-mode=dome] #weather{display:none!important}
+[data-mode=dome] #sky{background:#030716}
+[data-mode=dome] .vignette{background:linear-gradient(180deg,#040718b0,transparent 26%,transparent 72%,#010513b5),radial-gradient(ellipse at center,transparent 51%,#01051340)}
+#locationBtn{position:absolute;left:var(--pad);top:calc(clamp(108px,14vh,162px) + clamp(34px,3.2vw,54px) + 66px);font-size:13px;padding:10px 14px;border-radius:24px;gap:8px}
+#locationBtn i:first-child{color:#c5bdff}#locationBtn svg,#skyFind svg{height:17px;width:17px}
+#bearing{position:absolute;right:var(--pad);top:clamp(108px,14vh,162px);text-align:right;display:grid;gap:4px;text-shadow:0 1px 5px black;pointer-events:none}
+#bearing strong{font:500 17px Space}#bearing span{font-size:12px;color:#cbd1ed}
+#skyLight{font-size:11px;color:#bab4f5}
+#eventList button{padding:11px;font-size:12px}
+#eventList strong{margin-left:auto}
+.actions{flex-wrap:wrap}
+#goBody{flex-basis:100%}
+#skyCard .actions button{min-height:30px}
+#skyFind{height:46px;border-radius:30px;padding:0 16px;font-size:13px}
+#skyFind i:first-child{color:#cfbfff}
+#rail [aria-pressed=true],#followStar[aria-pressed=true]{color:#d2caff;background:#b5a4ff33}
+#rail .skyControl{padding:4px 0;gap:3px}
+#rail .skyControl button{width:37px;height:37px}
+#skyCard{position:absolute;left:var(--pad);bottom:calc(clamp(22px,4vh,52px) + 84px);width:min(294px,33vw);padding:15px 19px 19px;border-radius:21px}
+#skyCard h2{margin:0;font-size:23px}
+#skyCard p{font-size:12px;margin:6px 0 11px;line-height:1.55}
+#skyCard .actions,.readings{display:flex;gap:7px;font-size:12px}
+.readings{justify-content:space-between;color:#e7ecff}
+.actions{margin-top:14px}
+.actions button{padding:9px;flex:auto;background:#ffffff12}
+.actions svg{height:16px;width:16px}
+#locationForm label{font-size:13px;color:#d5d9ec;display:grid;gap:7px}
+.coordinates{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+#locationForm select,#locationForm input{border-radius:12px;background:#090d1e;border:1px solid var(--line);padding:12px;font:inherit;color:white;width:100%;min-width:0}
+#locationForm p,#gpsStatus{font-size:12px;color:#bdc4de}
+#skyFinder{width:min(500px,94vw);overflow:hidden}
+#skyRows{height:min(50dvh,450px);overflow:auto;scrollbar-width:thin}
+#skyRows button{display:flex;text-align:left;width:100%;padding:10px 12px;gap:14px;justify-content:flex-start}
+#skyRows button span:last-child{margin-left:auto;text-align:right;color:#ded8ff}
+#skyRows small{display:block;color:#b0b5d0;margin-top:3px;font-weight:500}
+#skyRows p{font-size:12px}
+#layerMenu,#rateMenu,#note{z-index:3}
+@media(max-width:1110px){
+ #search span,#search kbd{display:none}
+ #search{width:39px;padding:0;background:none;border:0}
+}
+@media(max-width:940px){
+ .brand sup{display:none}
+ #bearing strong{font-size:14px}
+ #skyCard{width:270px}
+ #skyFind{font-size:12px;padding:0 10px;gap:6px}
+ #skyFind i:last-child{display:none}
+ #rail .skyControl button{height:32px;width:32px}
+}
+@media(max-width:740px){
+ .brand sup{display:inline}
+ nav{width:max-content;justify-content:space-between}
+ nav button{padding:0 9px;gap:5px}
+ #bearing{top:175px}#bearing span{font-size:10px}#bearing strong{font-size:12px}
+ #skyLight{font-size:10px}
+ #locationBtn{top:124px;right:var(--pad);left:auto;padding:7px 9px;font-size:11px}
+ #skyFind{position:relative;bottom:64px;height:38px}
+ #skyCard{bottom:136px;width:min(73vw,280px);padding:8px 13px 12px}
+ #skyCard h2{font-size:18px}
+ #skyCard .actions,.readings,#skyCard p{font-size:10.5px}
+ #skyCard p{margin:4px 0}
+ .actions{margin-top:7px}
+ .actions button{padding:6px}
+ #skyTabs button{font-size:11px;padding:0 4px}
+ #skyTabs{overflow-x:auto}
+ #skyRows{height:min(48dvh,350px)}
+}
+@media(max-width:435px){
+ nav button{font-size:11px;padding:0 7px}
+ nav button i{display:none}
+ nav button[aria-pressed=true] i{display:inline-grid}
+ nav{min-width:calc(100vw - 42px)}
+}
+@media(max-width:365px){
+ nav{min-width:calc(100vw - 14px)}
+ nav button{padding:0 6px}
+ #skyFind i,.brand sup,#objects i:first-child{display:none}
+ #bearing span{font-size:9px}
+}
+@media(max-height:720px){
+ [data-mode=dome] #rail{gap:4px;top:55%}
+ [data-mode=dome] #rail button{height:32px;width:34px}
+}
+@media(max-height:765px) and (orientation:portrait){
+ [data-mode=dome] #rail .stepper.skyControl{display:flex;position:absolute;top:0;right:44px;padding:1px}
+ [data-mode=dome]:has(#skyCard:not([hidden])) #rail .stepper.skyControl{display:none}
+ #skyCard{padding:6px 11px 10px}
+ #skyCard .paneltop{position:absolute;top:4px;right:6px}
+ #skyCard .eyebrow{display:none}
+ #skyCard h2{font-size:16px}
+ #skyCard p{padding-right:18px}
+ [data-mode=dome]:has(#skyCard:not([hidden])) #weather,[data-mode=dome]:has(#skyCard:not([hidden])) #skyFind,[data-mode=dome]:has(#skyCard:not([hidden])) #objects{visibility:hidden}
+ #skyCard{bottom:78px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #locationBtn{right:auto;left:var(--pad);top:128px;padding:6px 9px;font-size:11px}
+ #bearing{top:57px}#skyFind{bottom:0;height:36px}
+ #rail .skyControl{display:flex;padding:2px;position:absolute;right:44px;top:0}
+ #rail .skyControl button{width:30px;height:30px}
+ #skyCard{bottom:65px;max-height:45vh;overflow:auto;padding:8px 12px;width:246px}
+ #skyCard h2{font-size:16px}#skyCard p{margin:2px}
+ .actions{margin-top:5px}.actions button{padding:5px}
+ #skyFinder{max-height:95dvh;overflow:auto}
+ .brand sup,nav button i,#skyFind i{display:none}
+ #skyRows{height:36dvh}
+}
+@media(max-height:480px) and (orientation:landscape){
+ [data-mode=dome] #rail{top:58%}
+ [data-mode=dome]:has(#skyCard:not([hidden])) #locationBtn{display:none}
+}

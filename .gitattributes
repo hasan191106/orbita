@@ -4,6 +4,6 @@
 *.webp binary
 *.jpg binary
 *.png binary
-Orbita.html binary linguist-generated=true
+Orbita-3D.html binary linguist-generated=true
 data/*.json -diff linguist-generated=true
 vendor/*.js -diff linguist-vendored=true

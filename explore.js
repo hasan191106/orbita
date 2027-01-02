@@ -1,7 +1,7 @@
 let detailTab='main',activeLayer=0,tracked='',moonPitch=.57,moonAzimuth=-.25;
 let galaxyRunning=false,galaxyProgress=0,skyTime=0,showerIndex=0;
 // Rasterisasi mesh segitiga NASA dengan penyangga kedalaman dan koordinat UV.
-function meshImage(o,r,angle,light,lat){
+function loadShape(o){
   if(!o.mesh){
     const buf=Uint8Array.from(atob(MESHES[o.id]),s=>s.charCodeAt(0)).buffer;
     const n=new Uint32Array(buf,0,1)[0],pos=new Float32Array(buf,4,3*n);
@@ -9,7 +9,10 @@ function meshImage(o,r,angle,light,lat){
     let bound=0;for(let i=0;i<pos.length;i+=3)bound=Math.max(bound,Math.hypot(pos[i],pos[i+1],pos[i+2]));
     o.mesh={n,pos,nor,uv,idx,bound};
   }
-  const {n,pos,nor,uv,idx,bound}=o.mesh;
+  return o.mesh;
+}
+function meshImage(o,r,angle,light,lat){
+  const {n,pos,nor,uv,idx,bound}=loadShape(o);
   const dim=clamp(Math.ceil(2*r*DPR),72,720),rot=Math.round(angle*(r>40?340:30))/(r>40?340:30)*TAU;
   const key=[dim,rot,lat,light].join(':');if(o.cachedMesh?.key===key)return o.cachedMesh.img;
   const img=surface(dim),c=img.getContext('2d'),out=c.createImageData(dim,dim),pix=out.data,tex=texture[o.map];
@@ -330,6 +333,8 @@ function selectTab(tab){
       }
       action(extra,'Percepat rotasi',()=>setRate(o.id==='Venus'?604800:o.id==='Mercury'?86400:3600));
     }
+    if(o.id==='Earth')action(extra,'Amati langit dari Bumi',()=>toMode('dome'));
+    else if(skyIndex.has(o.id))action(extra,'Temukan di langit',()=>{toMode('dome');chooseSky(skyIndex.get(o.id))});
   }else if(tab==='profile'){
     element(panel,'dl').innerHTML=rowList([
       ['Massa',number(p.mass,p.mass<1?4:3)+' × 10²⁴ kg'],
@@ -414,6 +419,7 @@ function startTrip(){
   galaxyProgress=0;galaxyRunning=true;syncTrip();dirty=true;
 }
 function interact(x,y){
+  if(mode==='dome'){chooseSky(skyIndex.get(hit(x,y)));return}
   if(mode==='meteor'){
     if(paused)$('play').click();
     burst(9,x,y);return;
